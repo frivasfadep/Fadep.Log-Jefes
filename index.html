@@ -79,6 +79,7 @@ body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;background:#f
 .t-alimentos    {background:#fff8e6;color:#5a4000;border-color:#f5d878}
 .t-otros        {background:#f0f0f0;color:#444;border-color:#c0c0c0}
 .t-insumos-fadep{background:#fdeee0;color:#7a2800;border-color:#f5c098}
+.t-sindespacho  {background:#e4e7ea;color:#3d4750;border-color:#b8c0c8}
 .t-standby      {background:#fdf0ee;color:#7a1010;border-color:#f5b0b0}
 
 .add-here{font-size:11px;color:#ccc;cursor:pointer;padding:3px 5px;border-radius:4px;display:inline-flex;align-items:center;gap:2px;border:none;background:none;font-family:inherit}
@@ -885,7 +886,7 @@ const EXTRA_COLORS = [
 const DIAS = ['Lunes','Martes','Miércoles','Jueves','Viernes'];
 const TIPOS = {
   propio:        {label:'Entrega de mercadería',       cls:'t-propio',        icon:'🚚'},
-  externo:       {label:'Retiro en proveedor',          cls:'t-externo',       icon:'🚛'},
+  externo:       {label:'Retiro o entrega en proveedor',cls:'t-externo',       icon:'🚛'},
   retiro:        {label:'Retiro de devoluciones',       cls:'t-retiro',        icon:'📦'},
   muestra:       {label:'Envío/Retiro de muestras',     cls:'t-muestra',       icon:'🧪'},
   visita:        {label:'Visita comercial/producción',  cls:'t-visita',        icon:'🤝'},
@@ -894,7 +895,8 @@ const TIPOS = {
   traslado:      {label:'Traslado de personas',         cls:'t-traslado',      icon:'🧑'},
   alimentos:     {label:'Insumos/diligencias',          cls:'t-alimentos',     icon:'🔧'},
   otros:         {label:'Otros',                        cls:'t-otros',         icon:'🔩'},
-  insumos_fadep: {label:'Entrega de insumos en FADEP',   cls:'t-insumos-fadep', icon:'📥'}
+  insumos_fadep: {label:'Entrega de insumos en FADEP',   cls:'t-insumos-fadep', icon:'📥'},
+  sin_despacho:  {label:'Sin despachos',                 cls:'t-sindespacho',   icon:'🚫'}
 };
 
 // Estado
@@ -1004,9 +1006,11 @@ function renderMatriz(){
     g.appendChild(h);
   });
 
-  // Filas de fleteros (fijos + eventuales)
-  fleteros.forEach((f,fi)=>{
-    const isLast = fi===fleteros.length-1;
+  // Filas de fleteros visibles esta semana (fijos + planta siempre; eventuales solo si no están ocultos)
+  const ocultos = wd.ocultosFleteros||[];
+  const fleterosVisibles = fleteros.filter(f=>!f.extra||!ocultos.includes(f.id));
+  fleterosVisibles.forEach((f,fi)=>{
+    const isLast = fi===fleterosVisibles.length-1;
     const fc=mk('div','flet-cell'+(isLast?' last':''));
     fc.style.borderBottom=isLast?'none':'1px solid #eeeeea';
     let extraBtn='';
