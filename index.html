@@ -82,6 +82,13 @@ body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;background:#f
 .t-sindespacho  {background:#e4e7ea;color:#3d4750;border-color:#b8c0c8}
 .t-standby      {background:#fdf0ee;color:#7a1010;border-color:#f5b0b0}
 
+/* ---- fase 1: estado del despacho (semáforo) ---- */
+.sem-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px;flex:none}
+.sem-f .sem-dot{background:#1a7a3a}
+.sem-t{border:1.5px dashed #b7791f!important}.sem-t .sem-dot{background:#d99a1e}
+.sem-s{border:1.5px dashed #c0392b!important}.sem-s .sem-dot{background:#c0392b}
+.sem-note{font-size:11px;color:#8a6d1f;font-style:italic}
+
 .add-here{font-size:11px;color:#ccc;cursor:pointer;padding:3px 5px;border-radius:4px;display:inline-flex;align-items:center;gap:2px;border:none;background:none;font-family:inherit}
 .add-here:hover{color:#2a78d6;background:#f0f5ff}
 
@@ -142,7 +149,7 @@ body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;background:#f
 .ficha-row{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}
 .ficha-icon{font-size:15px;flex-shrink:0;margin-top:1px}
 .ficha-label{font-size:11px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
-.ficha-val{font-size:13px;color:#1a1a18;line-height:1.4}
+.ficha-val{font-size:13px;color:#1a1a18;line-height:1.4;white-space:pre-line}
 .ficha-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;margin-bottom:6px;border:1px solid transparent}
 .ac-wrap{position:relative}
 .ac-list{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #d0d0c8;border-top:none;border-radius:0 0 7px 7px;max-height:200px;overflow-y:auto;z-index:600;display:none;box-shadow:0 4px 12px rgba(0,0,0,.08)}
@@ -192,11 +199,14 @@ body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;background:#f
     <span class="leg"><span class="leg-dot" style="background:#f5f0e8;border:1px solid #d8c898"></span>Traslado</span>
     <span class="leg"><span class="leg-dot" style="background:#fff8e6;border:1px solid #f5d878"></span>Insumos</span>
     <span class="leg"><span class="leg-dot" style="background:#f0f0f0;border:1px solid #c0c0c0"></span>Otros</span>
+    <span class="leg"><span class="sem-dot" style="background:#1a7a3a;margin:0"></span>Firme</span>
+    <span class="leg"><span class="leg-dot" style="border:1.5px dashed #b7791f;background:#fff"></span>Tentativo (estimado, sujeto a cambios)</span>
+    <span class="leg"><span class="leg-dot" style="border:1.5px dashed #c0392b;background:#fff"></span>Stand by (falta autorización)</span>
     <span class="leg-hint">· Vista de supervisión — solo lectura</span>
   </div>
   <div class="matriz-wrap"><div class="matriz-grid" id="matrizGrid"></div></div>
   <div style="margin-top:14px">
-    <div class="pool-title">📥 Sin asignar <span style="font-size:11px;font-weight:400;color:#aaa">— arrastrá aquí para desasignar</span></div>
+    <div class="pool-title">📥 Sin día asignado <span style="font-size:11px;font-weight:400;color:#aaa">— previstos para la semana, día a confirmar</span></div>
     <div class="pool" id="poolZone"
 >
       <span style="color:#ccc;font-size:12px;font-style:italic" id="poolEmpty">Pool vacío</span>
@@ -234,6 +244,9 @@ body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;background:#f
     <span class="leg"><span class="leg-dot" style="background:#fff8e6;border:1px solid #f5d878"></span>Insumos</span>
     <span class="leg"><span class="leg-dot" style="background:#f0f0f0;border:1px solid #c0c0c0"></span>Otros</span>
     <span class="leg"><span class="leg-dot" style="background:#fdeee0;border:1px solid #f5c098"></span>Insumos en FADEP</span>
+    <span class="leg"><span class="sem-dot" style="background:#1a7a3a;margin:0"></span>Firme</span>
+    <span class="leg"><span class="leg-dot" style="border:1.5px dashed #b7791f;background:#fff"></span>Tentativo (estimado, sujeto a cambios)</span>
+    <span class="leg"><span class="leg-dot" style="border:1.5px dashed #c0392b;background:#fff"></span>Stand by (falta autorización)</span>
     <span class="leg-hint">· Clic en cualquier visita para ver el detalle</span>
   </div>
   <div class="cal-wrap"><div class="cal-grid" id="calGrid"></div></div>
@@ -1051,14 +1064,24 @@ function renderMatriz(){
 }
 
 // Tags
+// Estado del despacho (calculado en el Admin al publicar)
+const SEM_TXT={firme:'Firme',tent:'Tentativo',stand:'Stand by'},SEM_ICO={firme:'🟢',tent:'🟡',stand:'🔴'};
+function semClase(d){const e=d&&d.sem&&d.sem.e;return e==='firme'?' sem-f':e==='tent'?' sem-t':e==='stand'?' sem-s':''}
+function semDot(d){return semClase(d)?'<span class="sem-dot"></span>':''}
+function semTitle(d){const e=d&&d.sem&&d.sem.e;return e?SEM_TXT[e]+(d.sem.m?': '+d.sem.m:''):''}
+function semRows(d){
+  const e=d&&d.sem&&d.sem.e;if(!e)return [];
+  const nota=e==='firme'?'':e==='tent'?'\nEstimado, sujeto a cambios.':'\nTodavía no se puede confirmar la fecha.';
+  return [{icon:SEM_ICO[e],label:'Estado',val:SEM_TXT[e]+(d.sem.m?' — '+d.sem.m:'')+nota}];
+}
 function makeTag(dest,fid,di){
   const f=fleteros.find(x=>x.id===fid)||fleteros[0];
   const tp=TIPOS[dest.tipo]||TIPOS.propio;
-  const tag=mk('div','tag '+tp.cls);
-  tag.draggable=false;tag.dataset.id=dest.id;
+  const tag=mk('div','tag '+tp.cls+semClase(dest));
+  tag.draggable=false;tag.dataset.id=dest.id;tag.title=semTitle(dest);
   const sub=(dest.tipo==='externo'&&dest.transp)?dest.transp:f.nombre.split(' ')[0];
   tag.innerHTML=`<div class="tag-inner">
-    <div class="tag-name">${esc(dest.nombre)}</div>
+    <div class="tag-name">${semDot(dest)}${esc(dest.nombre)}</div>
     <div class="tag-sub">${tp.icon} ${esc(sub)}${dest.envio?' · '+dest.envio.slice(0,22):''}</div>
   </div>`;
   tag.onclick=()=>openFicha(dest,f,dayDate(di));
@@ -1067,10 +1090,10 @@ function makeTag(dest,fid,di){
 
 function makePoolTag(dest){
   const tp=TIPOS[dest.tipo]||TIPOS.propio;
-  const tag=mk('div','tag '+tp.cls);
-  tag.draggable=false;tag.dataset.id=dest.id;
+  const tag=mk('div','tag '+tp.cls+semClase(dest));
+  tag.draggable=false;tag.dataset.id=dest.id;tag.title=semTitle(dest);
   tag.innerHTML=`<div class="tag-inner">
-    <div class="tag-name">${esc(dest.nombre)}</div>
+    <div class="tag-name">${semDot(dest)}${esc(dest.nombre)}</div>
     <div class="tag-sub">${tp.icon} ${tp.label}</div>
   </div>`;
   tag.onclick=()=>openFichaSinFecha(dest,'Sin asignar — pendiente de programar en la matriz');
@@ -1098,6 +1121,7 @@ function openFichaSinFecha(dest,estadoTxt,motivo){
   document.getElementById('fichaNombre').textContent=dest.nombre;
   const rows=[
     {icon:'⏳',label:'Estado',val:estadoTxt},
+    ...(motivo===undefined?semRows(dest):[]),
     motivo!==undefined?{icon:'📝',label:'Motivo del stand by',val:motivo||'Sin especificar'}:null,
     motivo!==undefined?{icon:tp.icon,label:'Tipo de movimiento',val:tp.label}:null,
     dest.transp&&dest.tipo!=='externo'?{icon:'🚛',label:'Transportista',val:dest.transp}:null,
@@ -1337,6 +1361,7 @@ function openFicha(dest,f,dt){
   const conductor=(dest.tipo==='externo')?(dest.transp||'Flete externo'):dest.tipo==='retiro-planta'?'Retiro en planta (cliente)':f?`${f.nombre} · ${f.vehiculo} · ${f.patente}`:'—';
   const rows=[
     {icon:'📅',label:'Fecha',val:dt.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})},
+    ...semRows(dest),
     {icon:'🚗',label:'Conductor / Transporte',val:conductor},
     dest.transp&&dest.tipo!=='externo'?{icon:'🚛',label:'Transportista',val:dest.transp}:null,
     dest.dir?{icon:'📍',label:'Dirección',val:dest.dir}:null,
@@ -1373,8 +1398,9 @@ function renderCal(){
       const di=dw-1,k=wKey(getMonday(dt)),wd=planData[k];
       if(wd){fleteros.forEach(f=>{(wd[f.id]&&wd[f.id][di]||[]).forEach(dest=>{
         const tp=TIPOS[dest.tipo]||TIPOS.propio;
-        const ctag=mk('div','cal-tag '+tp.cls);
-        ctag.textContent=tp.icon+' '+(dest.nombre.length>16?dest.nombre.slice(0,14)+'…':dest.nombre);
+        const ctag=mk('div','cal-tag '+tp.cls+semClase(dest));
+        ctag.innerHTML=semDot(dest);ctag.title=semTitle(dest);
+        ctag.appendChild(document.createTextNode(tp.icon+' '+(dest.nombre.length>16?dest.nombre.slice(0,14)+'…':dest.nombre)));
         ctag.onclick=()=>openFicha(dest,f,dt);cell.appendChild(ctag);
       });});}
     }
